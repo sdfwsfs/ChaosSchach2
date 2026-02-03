@@ -1,0 +1,391 @@
+*{box-sizing:border-box;font-family:system-ui,Segoe UI,Roboto,Arial,sans-serif}
+body{margin:0;background:#0f0f0f;color:#eee}
+.topbar{display:flex;gap:12px;align-items:center;padding:10px 12px;border-bottom:1px solid #2a2a2a;position:sticky;top:0;background:#0f0f0f;z-index:5}
+.title{font-weight:700}
+.status{flex:1;opacity:.9}
+.controls button{margin-left:8px}
+.layout{display:grid;grid-template-columns:minmax(320px,520px) 1fr;gap:12px;padding:12px;align-items:start}
+.boardWrap{display:flex;justify-content:center}
+.board{
+  display:grid;
+  grid-template-columns:repeat(8,1fr);
+  width:min(92vw,520px);
+  aspect-ratio:1/1;
+  border:2px solid #2b1f14;
+  box-shadow:0 6px 18px rgba(0,0,0,.35);
+}
+.square{position:relative;display:flex;align-items:center;justify-content:center;user-select:none;overflow:hidden}
+/* classic brown / off-white */
+.light{background:#e8ddcf}
+.dark{background:#8a5a33}
+.square.highlight{outline:3px solid rgba(255,255,0,.6);outline-offset:-3px}
+.square.target{outline:3px solid rgba(0,255,255,.65);outline-offset:-3px}
+.square.attack{outline:3px solid rgba(255,0,0,.55);outline-offset:-3px}
+.pieceTxt{
+  font-size:44px;
+  line-height:1;
+  filter:drop-shadow(0 1px 1px rgba(0,0,0,.35));
+}
+/* White team = filled white-ish, Black team = true black */
+.pieceWhite{color:#ffffff}
+.pieceBlack{color:#000000}
+.panel{border:1px solid #2a2a2a;padding:10px;background:#151515;min-height:520px}
+.panelTitle{font-weight:700;margin:0 0 8px 0}
+.panelSection{margin-bottom:14px}
+.actionBox{min-height:48px;padding:8px;border:1px dashed #3a3a3a;background:#101010;white-space:pre-line}
+.log{max-height:220px;overflow:auto;border:1px solid #2a2a2a;background:#101010;padding:8px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px}
+.rules{margin:0;padding-left:18px;font-size:12px;line-height:1.35;opacity:.95}
+.modal{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.66);z-index:10}
+.hidden{display:none}
+.modalCard{background:#171717;border:1px solid #333;padding:14px;min-width:300px;max-width:92vw}
+.modalTitle{font-weight:800;margin-bottom:10px}
+.modalGrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.choice{padding:10px;border:1px solid #333;background:#111;color:#eee;cursor:pointer}
+.choice:hover{border-color:#777}
+.small{font-size:12px;opacity:.9;margin-top:8px}
+
+
+/* v4 stability patch */
+html{scrollbar-gutter:stable;}
+body{overflow-y:scroll;}
+.layout{grid-template-columns:520px 1fr;}
+@media (max-width:900px){.layout{grid-template-columns:1fr;}}
+.board{width:520px;max-width:92vw;aspect-ratio:1/1;}
+.log{overflow-y:scroll;}
+
+
+/* v5: prevent "opening/closing" squares due to borders/highlight */
+.square{
+  box-sizing:border-box;
+  aspect-ratio:1/1;
+  display:grid;
+  place-items:center;
+  line-height:1;
+}
+/* Use outline/box-shadow instead of border to avoid resizing */
+.square.selected{
+  outline:3px solid rgba(0, 200, 255, 0.9);
+  outline-offset:-3px;
+}
+.square.moveHint{
+  box-shadow: inset 0 0 0 3px rgba(0, 255, 120, 0.8);
+}
+.square.captureHint{
+  box-shadow: inset 0 0 0 3px rgba(255, 80, 80, 0.9);
+}
+
+
+/* v5 aliases for JS hint classes */
+.square.possible{ box-shadow: inset 0 0 0 3px rgba(0, 255, 120, 0.8); }
+.square.capturePossible{ box-shadow: inset 0 0 0 3px rgba(255, 80, 80, 0.9); }
+.square.highlight{ outline:3px solid rgba(0, 200, 255, 0.9); outline-offset:-3px; }
+
+
+
+/* v8 design + micro-animations (no layout shift) */
+:root{
+  --bg:#0f0f0f;
+  --panel:#151515;
+  --panel2:#101010;
+  --line:#2a2a2a;
+  --btn:#1c1c1c;
+  --btnH:#262626;
+  --txt:#eaeaea;
+
+  --light:#e8ddcf;
+  --dark:#8a5a33;
+
+  --sel:rgba(0,200,255,.9);
+  --move:rgba(0,255,120,.85);
+  --cap:rgba(255,80,80,.9);
+  --boom:rgba(255,180,60,.95);
+}
+
+body{background:linear-gradient(180deg,#0d0d0d,var(--bg));color:var(--txt)}
+.topbar{
+  border-bottom:1px solid var(--line);
+  background:rgba(15,15,15,.92);
+  backdrop-filter: blur(6px);
+}
+.controls button{
+  background:var(--btn);
+  color:var(--txt);
+  border:1px solid #333;
+  padding:7px 10px;
+  border-radius:10px;
+  cursor:pointer;
+}
+.controls button:hover{background:var(--btnH)}
+.controls button:active{transform:translateY(1px)}
+
+.panel{
+  background:linear-gradient(180deg,var(--panel),#121212);
+  border:1px solid var(--line);
+  border-radius:14px;
+}
+.actionBox,.log{
+  border-radius:12px;
+}
+.board{
+  border-radius:14px;
+  overflow:hidden; /* keeps rounded corners */
+  border:2px solid #2b1f14;
+}
+.light{background:var(--light)}
+.dark{background:var(--dark)}
+
+/* keep squares stable */
+.square{position:relative; box-sizing:border-box; aspect-ratio:1/1; display:grid; place-items:center; line-height:1}
+.square::after{
+  content:"";
+  position:absolute; inset:0;
+  pointer-events:none;
+  transition: background-color 120ms ease, box-shadow 120ms ease, outline-color 120ms ease;
+}
+
+/* subtle hover without resizing */
+.square:hover::after{
+  background-color:rgba(255,255,255,.06);
+}
+
+/* highlight via outline/box-shadow */
+.square.highlight{outline:3px solid var(--sel); outline-offset:-3px}
+.square.target{box-shadow: inset 0 0 0 3px var(--move)}
+.square.attack{box-shadow: inset 0 0 0 3px var(--cap)}
+
+/* piece styling */
+.pieceTxt{
+  font-size:46px;
+  line-height:1;
+  transform: translateZ(0);
+  filter:drop-shadow(0 2px 2px rgba(0,0,0,.35));
+  transition: transform 120ms ease;
+}
+.square:hover .pieceTxt{transform:scale(1.04)}
+.pieceWhite{color:#ffffff}
+.pieceBlack{color:#000000}
+
+/* move / capture / explosion animations applied to destination square overlay */
+@keyframes pop {
+  0%{transform:scale(.92); opacity:.0}
+  40%{transform:scale(1.04); opacity:.9}
+  100%{transform:scale(1.0); opacity:0}
+}
+@keyframes flashRed {
+  0%{opacity:0}
+  30%{opacity:.95}
+  100%{opacity:0}
+}
+@keyframes boom {
+  0%{opacity:0; transform:scale(.7)}
+  35%{opacity:1; transform:scale(1.05)}
+  100%{opacity:0; transform:scale(1.25)}
+}
+@keyframes shake {
+  0%,100%{transform:translate(0,0)}
+  20%{transform:translate(-1px,1px)}
+  40%{transform:translate(1px,-1px)}
+  60%{transform:translate(-1px,-1px)}
+  80%{transform:translate(1px,1px)}
+}
+
+.square.anim-move::after{
+  background: radial-gradient(circle at 50% 50%, rgba(0,255,120,.55), rgba(0,255,120,0) 62%);
+  animation: pop 220ms ease-out 1;
+}
+.square.anim-cap::after{
+  background: radial-gradient(circle at 50% 50%, rgba(255,80,80,.75), rgba(255,80,80,0) 62%);
+  animation: flashRed 240ms ease-out 1;
+}
+.square.anim-boom::after{
+  background: radial-gradient(circle at 50% 50%, rgba(255,180,60,.95), rgba(255,180,60,0) 70%);
+  animation: boom 300ms ease-out 1;
+}
+.board.anim-shake{animation: shake 180ms ease-out 1;}
+
+
+/* v9 figure look upgrade */
+.pieceTxt{
+  font-size:52px;
+  font-weight:900;
+  line-height:1;
+  transform: translateZ(0);
+  transition: transform 120ms ease;
+}
+
+.pieceWhite{
+  color:#f7f7f7;
+  text-shadow:
+    0 2px 0 rgba(0,0,0,.35),
+    0 0 2px rgba(0,0,0,.65),
+    1px 1px 0 rgba(0,0,0,.75),
+    -1px 1px 0 rgba(0,0,0,.75),
+    1px -1px 0 rgba(0,0,0,.75),
+    -1px -1px 0 rgba(0,0,0,.75);
+}
+
+.pieceBlack{
+  color:#050505;
+  text-shadow:
+    0 2px 0 rgba(255,255,255,.25),
+    0 0 2px rgba(255,255,255,.65),
+    1px 1px 0 rgba(255,255,255,.85),
+    -1px 1px 0 rgba(255,255,255,.85),
+    1px -1px 0 rgba(255,255,255,.85),
+    -1px -1px 0 rgba(255,255,255,.85);
+}
+
+
+
+/* v10: steampunk theme (board + pieces) + richer explosion FX */
+
+/* Board: wood + brass frame */
+.board{
+  border:3px solid #5b3a1e;
+  border-radius:16px;
+  box-shadow:
+    0 10px 26px rgba(0,0,0,.45),
+    inset 0 0 0 2px rgba(255,220,170,.15);
+  background:
+    radial-gradient(circle at 12px 12px, rgba(255,220,170,.28) 0 3px, transparent 4px) 0 0/32px 32px,
+    radial-gradient(circle at calc(100% - 12px) 12px, rgba(255,220,170,.28) 0 3px, transparent 4px) 0 0/32px 32px,
+    radial-gradient(circle at 12px calc(100% - 12px), rgba(255,220,170,.28) 0 3px, transparent 4px) 0 0/32px 32px,
+    radial-gradient(circle at calc(100% - 12px) calc(100% - 12px), rgba(255,220,170,.28) 0 3px, transparent 4px) 0 0/32px 32px;
+}
+
+/* Squares: aged paper + walnut wood grain */
+.light{
+  background:
+    repeating-linear-gradient(90deg, rgba(0,0,0,.04) 0 2px, transparent 2px 10px),
+    linear-gradient(180deg, #efe4d6, #e6d7c6);
+}
+.dark{
+  background:
+    repeating-linear-gradient(90deg, rgba(255,255,255,.06) 0 2px, transparent 2px 10px),
+    linear-gradient(180deg, #8a5a33, #6f421f);
+}
+
+/* Pieces: brass/ivory vs iron/steel + gear halo */
+.pieceTxt{
+  font-size:54px;
+  font-weight:900;
+  letter-spacing:-1px;
+  position:relative;
+}
+
+/* gear halo behind each piece */
+.pieceTxt::before{
+  content:"";
+  position:absolute;
+  inset:-8px;
+  border-radius:999px;
+  background:
+    conic-gradient(from 0deg,
+      rgba(0,0,0,0) 0 10deg,
+      rgba(0,0,0,.18) 10deg 14deg,
+      rgba(0,0,0,0) 14deg 24deg);
+  opacity:.55;
+  filter:blur(.2px);
+  pointer-events:none;
+}
+
+/* White team: brass/ivory */
+.pieceWhite{
+  color:#f3efe7;
+  text-shadow:
+    0 2px 0 rgba(50,30,10,.35),
+    0 0 2px rgba(0,0,0,.55),
+    1px 1px 0 rgba(60,35,15,.85),
+    -1px 1px 0 rgba(60,35,15,.85),
+    1px -1px 0 rgba(60,35,15,.85),
+    -1px -1px 0 rgba(60,35,15,.85),
+    0 0 10px rgba(255,210,120,.20);
+}
+.pieceWhite::before{
+  background:
+    conic-gradient(from 0deg,
+      rgba(255,220,170,0) 0 10deg,
+      rgba(255,220,170,.55) 10deg 14deg,
+      rgba(255,220,170,0) 14deg 24deg);
+  opacity:.55;
+}
+
+/* Black team: iron + cold tint */
+.pieceBlack{
+  color:#121212;
+  text-shadow:
+    0 2px 0 rgba(255,255,255,.22),
+    0 0 2px rgba(255,255,255,.55),
+    1px 1px 0 rgba(230,230,230,.85),
+    -1px 1px 0 rgba(230,230,230,.85),
+    1px -1px 0 rgba(230,230,230,.85),
+    -1px -1px 0 rgba(230,230,230,.85),
+    0 0 10px rgba(120,170,255,.18);
+}
+.pieceBlack::before{
+  background:
+    conic-gradient(from 0deg,
+      rgba(120,170,255,0) 0 10deg,
+      rgba(120,170,255,.40) 10deg 14deg,
+      rgba(120,170,255,0) 14deg 24deg);
+  opacity:.55;
+}
+
+/* Explosion particles: sparks via pseudo-elements */
+.square.anim-boom::after{
+  /* keep existing boom background if any, then add sparks */
+  background:
+    radial-gradient(circle at 50% 50%, rgba(255,180,60,.95), rgba(255,180,60,0) 70%),
+    radial-gradient(circle at 30% 40%, rgba(255,240,200,.9), rgba(255,240,200,0) 45%),
+    radial-gradient(circle at 70% 60%, rgba(255,240,200,.9), rgba(255,240,200,0) 45%);
+}
+
+.square.anim-boom::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  background:
+    radial-gradient(circle, rgba(255,230,160,.95) 0 2px, transparent 3px) 20% 30%/18px 18px no-repeat,
+    radial-gradient(circle, rgba(255,230,160,.95) 0 2px, transparent 3px) 65% 25%/18px 18px no-repeat,
+    radial-gradient(circle, rgba(255,230,160,.95) 0 2px, transparent 3px) 35% 70%/18px 18px no-repeat,
+    radial-gradient(circle, rgba(255,230,160,.95) 0 2px, transparent 3px) 75% 65%/18px 18px no-repeat;
+  animation: sparks 320ms ease-out 1;
+  opacity:0;
+}
+
+@keyframes sparks{
+  0%{opacity:0; transform:scale(.85)}
+  25%{opacity:1; transform:scale(1.0)}
+  100%{opacity:0; transform:scale(1.25)}
+}
+
+/* v11 metallic board + PNG icons */
+:root{
+  --metal1:#3a3a3a;
+  --metal2:#1e1e1e;
+  --brass1:#caa25a;
+  --brass2:#6a4b1f;
+}
+.board{
+  background:
+    linear-gradient(135deg, rgba(255,255,255,.06), rgba(0,0,0,0) 40%),
+    repeating-linear-gradient(90deg, rgba(255,255,255,.05) 0 2px, rgba(0,0,0,0) 2px 10px),
+    linear-gradient(180deg, var(--metal1), var(--metal2));
+  border:3px solid var(--brass2);
+  box-shadow: 0 10px 26px rgba(0,0,0,.45), inset 0 0 0 2px rgba(202,162,90,.18);
+}
+/* Keep square colors tuned so icons pop */
+.light{background:linear-gradient(180deg,#f0e6d8,#e6d7c6)}
+.dark{background:linear-gradient(180deg,#8a5a33,#6f421f)}
+.pieceImg{
+  width:86%;
+  height:86%;
+  object-fit:contain;
+  image-rendering:auto;
+  user-select:none;
+  pointer-events:none;
+  filter: drop-shadow(0 2px 2px rgba(0,0,0,.35));
+  transition: transform 120ms ease;
+}
+.square:hover .pieceImg{transform:scale(1.04)}

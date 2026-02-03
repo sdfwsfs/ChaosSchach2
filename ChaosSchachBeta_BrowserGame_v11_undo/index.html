@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>ChaosSchach Beta (v11)</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="topbar">
+    <div class="title">ChaosSchach Beta (v11)</div>
+    <div class="status" id="status"></div>
+    <div class="controls">
+      <button id="btnNew">Neu starten</button>
+      <button id="btnFlip">Brett drehen</button>
+      <button id="btnUndo" title="Zug rückgängig">⟲</button>
+      <button id="btnRedo" title="Zug wiederholen">⟳</button>
+    </div>
+  </div>
+
+  <div class="layout">
+    <div class="boardWrap">
+      <div id="board" class="board" aria-label="Schachbrett"></div>
+    </div>
+    <div class="panel">
+      <div class="panelSection">
+        <div class="panelTitle">Aktionen</div>
+        <div id="actionBox" class="actionBox">—</div>
+      </div>
+      <div class="panelSection">
+        <div class="panelTitle">Log</div>
+        <div id="log" class="log"></div>
+      </div>
+      <div class="panelSection">
+        <div class="panelTitle">Regeln (Kurz)</div>
+        <ul class="rules">
+          <li>König: 1 Schritt; Sprung über benachbarte Figur auf Feld dahinter → Extra-Zug; nach erstem Sprung Schattenschritt (Wrap über Kante). Shadowstep erlaubt Überspringen und gibt Extra-Zug.</li>
+          <li>Läufer: diagonal wie normal, aber ignoriert Blockaden (Rakete).</li>
+          <li>Springer: normal; wenn Zwischenfeld im T-Zug belegt → Extra-Zug.</li>
+          <li><b>Turm:</b> nach jedem Schlag Pflichtwurf eines Bauern bis 2 Felder orthogonal; Treffer → 3×3 Explosion; leer → neuer Bauer, der <b>nicht ziehen darf</b> (stillstehend). Bei Endreihe sofort Promotion.</li>
+          <li>Dame: normal; nach Schlag Positionstausch mit eigener Figur; wenn dadurch eigener Bauer auf Endreihe → sofort Promotion.</li>
+          <li>Bauer: normal + Doppelklick (eigener Zug) → 3×3 Explosion; Promotion auch zum König.</li>
+          <li>Sieg: Eine Farbe gewinnt, wenn die andere 0 Figuren hat; 0/0 = Unentschieden.</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modalCard" id="modalCard"></div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
